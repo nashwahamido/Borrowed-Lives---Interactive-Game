@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Borrowed Lives</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Georgia', serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: #e8e8e8;
+            position: relative;
+        }
+
+        /* Full-screen background image */
+        #background-image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        /* Gradient overlay on top of background */
+        #background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(135deg, rgba(26, 26, 46, 0.4) 0%, rgba(22, 33, 62, 0.4) 50%, rgba(15, 52, 96, 0.4) 100%);
+            z-index: 1;
+        }
+        
+        #game-container {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(30, 41, 59, 0.55);
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            z-index: 10;
+            pointer-events: auto;
+        }
+        
+        #title {
+            text-align: center;
+            color: #f472b6;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px rgba(244, 114, 182, 0.5), 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        #passage-text {
+            line-height: 1.8;
+            font-size: 1.1em;
+            margin-bottom: 30px;
+            text-align: justify;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+        
+        #passage-text p {
+            margin-bottom: 15px;
+        }
+        
+        #choices {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            z-index: 15;
+            pointer-events: auto;
+        }
+        
+        .choice-btn {
+            background: linear-gradient(135deg, rgba(30, 58, 95, 0.9) 0%, rgba(45, 90, 135, 0.9) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f472b6;
+            padding: 18px 25px;
+            font-size: 1em;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-family: 'Georgia', serif;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            position: relative;
+            z-index: 20;
+            pointer-events: auto;
+        }
+        
+        .choice-btn:hover {
+            background: linear-gradient(135deg, rgba(45, 90, 135, 0.95) 0%, rgba(61, 122, 181, 0.95) 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(244, 114, 182, 0.3);
+        }
+        
+        .ending {
+            background: linear-gradient(135deg, rgba(74, 25, 66, 0.9) 0%, rgba(107, 45, 92, 0.9) 100%);
+        }
+        
+        .ending:hover {
+            background: linear-gradient(135deg, rgba(107, 45, 92, 0.95) 0%, rgba(139, 61, 124, 0.95) 100%);
+        }
+
+        #audio-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+
+        #mute-btn {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #f472b6;
+            padding: 8px 12px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 45px;
+            height: 45px;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        #mute-btn:hover {
+            background: rgba(45, 90, 135, 0.8);
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body>
+    <img id="background-image" src="" alt="">
+    <div id="background-overlay"></div>
+    
+    <div id="audio-controls">
+        <button id="mute-btn" title="Toggle Mute">🔊</button>
+    </div>
+    
+    <div id="game-container">
+        <h1 id="title">Borrowed Lives</h1>
+        <div id="passage-text"></div>
+        <div id="choices"></div>
+    </div>
+
+    <audio id="bg-music" loop>
+        <source src="background_music.mp3" type="audio/mpeg">
+        Your browser does not support the audio element.
+    </audio>
+
+    <script>
+        const story = {
+    "Start": {
+        "image": "images/start.png",
+        "text": "The hum of the server room is a familiar lullaby, a constant reminder of the digital world you inhabit. Another long day at TechCore is drawing to a close. The lines of code on your screen blur together, a testament to the hours you've poured into fixing a bug that should have been squashed last week.\n\nYou can feel the familiar weight of exhaustion settling on your shoulders, a heavy cloak you can never seem to shrug off. Your name is Lillian. You are 27 years old. You have been a software engineer for almost five years now. And you are tired. So very tired.",
+        "choices": [
+            {
+                "text": "Continue",
+                "target": "A Long Day at TechCore"
+            }
+        ]
+    },
+    "A Long Day at TechCore": {
+        "image": "images/techcore.png",
+        "text": "You glance at the clock. It's past 7 PM. The office is nearly empty, the fluorescent lights casting a sterile glow over the rows of abandoned desks. Your manager, Mr. Harrison, walked past your desk an hour ago, his expression unreadable. You can't shake the feeling that he's disappointed in your performance.\n\nSimon, the new hire who joined just last year, already seems to be outshining you. His confident laughter echoes from across the office as he chats with the senior developers. You shrink a little in your chair, the familiar tendrils of self-doubt tightening their grip around your chest.\n\nYou've been here for four years. Four years, and no promotion. Four years, and you still feel like you're barely keeping your head above water.",
+        "choices": [
+            {
+                "text": "You're just overthinking. You always do this.",
+                "target": "Overthinking"
+            },
+            {
+                "text": "Maybe he is right to be disappointed in you.",
+                "target": "Self-Doubt"
+            }
+        ]
+    },
+    "Overthinking": {
+        "image": "images/overthinking.png",
+        "text": "You try to shake off the negative thoughts, but they cling to you like cobwebs. Overthinking has always been your curse. Your mind races in circles, analyzing every interaction, every glance, every word. It's exhausting.\n\nThe pressure to be perfect has been a constant companion for as long as you can remember. Your parents, hardworking and determined, moved to this country when you were just a child. They came with a singular focus: to give you a better life. Their love was a relentless push to excel, a constant reminder of the sacrifices they made.",
+        "choices": [
+            {
+                "text": "You force yourself to focus on your work.",
+                "target": "Pushing Through"
+            },
+            {
+                "text": "You let your mind drift to the past.",
+                "target": "Childhood Memories"
+            }
+        ]
+    },
+    "Pushing Through": {
+        "image": "images/pushing_through.png",
+        "text": "You take a deep breath and turn back to your screen. You have to finish this. You have to prove you're capable. You spend another hour debugging, your eyes burning, your head pounding.\n\nFinally, you find the bug. A single misplaced semicolon. You fix it, push the code, and lean back in your chair. It's a hollow victory. No one will notice. No one will care. You're just another cog in the machine.\n\nYou gather your things and head home, the weight of the day pressing down on you like a physical force.",
+        "choices": [
+            {
+                "text": "It's time to go home.",
+                "target": "On the Verge"
+            }
+        ]
+    },
+    "Self-Doubt": {
+        "image": "images/self_doubt.png",
+        "text": "The thought settles in your stomach like a stone. Maybe Mr. Harrison is right. Maybe you're not cut out for this. You've always struggled with confidence, always second-guessed yourself. It's a pattern that started long before TechCore.\n\nYour parents worked so hard to give you opportunities. They moved to a new country, learned a new language, built a new life from nothing. And what have you done with all their sacrifices? You can barely get through a workday without spiraling into self-doubt.",
+        "choices": [
+            {
+                "text": "You remember your parents' expectations.",
+                "target": "Parental Pressure"
+            },
+            {
+                "text": "You think about your school days.",
+                "target": "Childhood Memories"
+            }
+        ]
+    },
+    "Parental Pressure": {
+        "image": "images/parental_pressure.png",
+        "text": "Your parents' expectations were a double-edged sword. They wanted the best for you, pushed you to excel, celebrated your achievements. But they never saw the cost. The sleepless nights, the anxiety, the constant fear of failure.\n\nYou were their only child, their vessel of hope, and you carried that weight alone. You never told them about your struggles. You didn't want to disappoint them. You didn't want to be a burden.\n\nThe weight of their expectations has always been heavy, but lately, it feels crushing.",
+        "choices": [
+            {
+                "text": "You feel a wave of guilt.",
+                "target": "On the Verge"
+            }
+        ]
+    },
+    "Childhood Memories": {
+        "image": "images/childhood.png",
+        "text": "Middle school was a blur of unfamiliar faces and a language that still felt foreign on your tongue. You were twelve years old when your family moved, leaving behind everything you knew. Your best friend Mona. Your grandmother's house. The streets you used to play in.\n\nIn this new country, you were an outsider, a curiosity. The other kids looked at you with a mixture of interest and suspicion. You tried to make friends, a desperate attempt to belong.",
+        "choices": [
+            {
+                "text": "You remember Sarah and Maddie.",
+                "target": "The Sting of Betrayal"
+            },
+            {
+                "text": "You remember the loneliness.",
+                "target": "A Different Kind of Lonely"
+            }
+        ]
+    },
+    "The Sting of Betrayal": {
+        "image": "images/betrayal.png",
+        "text": "Sarah and Maddie, with their easy smiles and effortless popularity, seemed like a lifeline. You clung to them, hoping their light would illuminate your own darkness.\n\nBut their friendship was conditional. They'd include you when they needed help with homework, then cast you aside when something better came along. It was a cycle of hope and heartbreak that left you feeling used and disposable.\n\nYou remember the day they laughed at your accent in front of the whole class. You remember the way they pretended not to know you when the popular kids were around. You remember the sting of betrayal, sharp and fresh, even after all these years.",
+        "choices": [
+            {
+                "text": "You remember Adam.",
+                "target": "A Glimmer of Friendship: Adam"
+            }
+        ]
+    },
+    "A Different Kind of Lonely": {
+        "image": "images/lonely.png",
+        "text": "Even when you were surrounded by people, you felt utterly alone. The cultural gap was a chasm you couldn't seem to cross. You didn't get their jokes, their references, their easy way of being. You were always on the outside looking in, a ghost in the hallways of your own life.\n\nYou'd sit in the cafeteria, surrounded by chatter and laughter, and feel like you were watching a movie with the sound turned off. You were there, but you weren't part of it. You never were.",
+        "choices": [
+            {
+                "text": "You remember Adam.",
+                "target": "A Glimmer of Friendship: Adam"
+            }
+        ]
+    },
+    "A Glimmer of Friendship: Adam": {
+        "image": "images/adam.png",
+        "text": "Adam. He sat behind you in class, a tall, kind boy with a smile that reached his eyes. He was your neighbor, too, living just three houses down from yours. From the very first day, he noticed you. Not as a curiosity or a tool, but as a person.\n\nHe saw the struggles you tried so hard to hide. The way you'd flinch when Sarah and Maddie walked past without acknowledging you. The way you'd eat lunch alone in the corner of the cafeteria, pretending to read a book.\n\nBy the second week of school, he started walking you home. His easy chatter was a soothing balm to your frayed nerves. He'd tell you jokes, share gossip about the teachers, ask about your day. With him, you didn't have to pretend.",
+        "choices": [
+            {
+                "text": "He was the one friend who stuck around.",
+                "target": "Adam's Loyalty"
+            },
+            {
+                "text": "But even that friendship was complicated.",
+                "target": "The Inner Struggle"
+            }
+        ]
+    },
+    "Adam's Loyalty": {
+        "text": "Adam never wavered. Even when you pushed him away, lost in the fog of your own self-doubt, he was there. He'd show up at your door with a movie and popcorn, or drag you out for a walk in the park. He refused to let you disappear into yourself.\n\nHe was your anchor, your lifeline, the one person who saw the real you and loved you anyway. You never understood why he cared so much, but you were grateful for it. He was the only light in a world that often felt unbearably dark.",
+        "choices": [
+            {
+                "text": "You think about college.",
+                "target": "College Years: A New Chapter of Solitude"
+            }
+        ]
+    },
+    "The Inner Struggle": {
+        "text": "As much as you cherished Adam's friendship, a part of you always felt unworthy of it. You couldn't understand why he cared so much, why he put up with your moods and your silences. You were a burden, a charity case.\n\nThe thought was a poison that seeped into your interactions, making you distant and guarded. You wanted to be close to him, but you didn't know how. You were afraid that if he saw the real you, the broken, messy, struggling you, he would leave. Just like everyone else.",
+        "choices": [
+            {
+                "text": "You think about college.",
+                "target": "College Years: A New Chapter of Solitude"
+            }
+        ]
+    },
+    "College Years: A New Chapter of Solitude": {
+        "image": "images/college.png",
+        "text": "College was a different kind of lonely. You and Adam went to different universities, separated by hundreds of miles. The distance felt like a chasm, and you found yourself retreating into yourself more and more.\n\nYour dorm room became your sanctuary and your prison. You'd spend days in the dark, the curtains drawn, the world outside a distant memory. You'd scroll through social media, a voyeuristic glimpse into lives that seemed so much happier than your own.\n\nSarah and Maddie, now at the same college, were thriving. Their photos showed parties, friendships, adventures. They'd cut ties with you completely, never even bothering to say goodbye.",
+        "choices": [
+            {
+                "text": "And Mona, your childhood friend?",
+                "target": "Mona's Silence"
+            },
+            {
+                "text": "You focused on your studies.",
+                "target": "Hyperfocus"
+            }
+        ]
+    },
+    "Mona's Silence": {
+        "text": "You'd occasionally message Mona, your best friend from your home country. But the conversations were stilted, the connection frayed. She was living a different life, a life you were no longer a part of.\n\nThe girl she remembered was a ghost, a memory. You were alone. The distance between you wasn't just geographical; it was a chasm of time and change that neither of you knew how to bridge.\n\nEventually, the messages stopped. Another friendship, another loss. You were getting used to it.",
+        "choices": [
+            {
+                "text": "You threw yourself into your work.",
+                "target": "Hyperfocus"
+            }
+        ]
+    },
+    "Hyperfocus": {
+        "text": "You poured all your energy into your studies. Coding became your escape, a world where logic and reason prevailed. You excelled, graduating with honors. It was a hollow victory. You had a degree, a promising career path, but you'd lost yourself along the way.\n\nThe hyperfocus was a double-edged sword. It helped you succeed academically, but it also isolated you further. You'd spend days without talking to anyone, lost in lines of code, forgetting to eat, to sleep, to live.",
+        "choices": [
+            {
+                "text": "You moved back home.",
+                "target": "The Internship and the Return Home"
+            }
+        ]
+    },
+    "The Internship and the Return Home": {
+        "text": "You got an internship at a tech company in your hometown, a chance to be near your parents again. You hoped that being around family would help fill the emptiness inside you.\n\nYou moved into a small apartment in the city center, a compromise between independence and familiarity. The initial excitement of your job at TechCore quickly faded. Four years passed, and you were still in the same position, doing the same work, feeling the same sense of inadequacy.",
+        "choices": [
+            {
+                "text": "Four years later...",
+                "target": "On the Verge"
+            }
+        ]
+    },
+    "On the Verge": {
+        "image": "images/on_the_verge.png",
+        "text": "Burnout. The word feels too clinical for what you're experiencing. It's more like drowning, slowly, in a sea of your own making. Every day is a struggle to stay afloat, to keep up appearances, to pretend you're okay.\n\nYou're not okay. You haven't been okay for a long time. But you don't know how to ask for help. You don't even know what help would look like.\n\nAdam kept in touch over the years. He studied game development, and now he works at a VR company in another city. He's always been the one to reach out, to check in, to refuse to let the friendship die.",
+        "choices": [
+            {
+                "text": "And then, one day, you see him again.",
+                "target": "An Unexpected Encounter"
+            }
+        ]
+    },
+    "An Unexpected Encounter": {
+        "text": "You're walking home from your parents' house, lost in your thoughts, when you hear a familiar voice call your name. You look up, and there he is. Adam. Older, but with the same kind eyes and easy smile. He's in town visiting his parents.\n\n\"Lillian! Is that you?\" His face lights up with genuine joy. \"It's been so long!\"\n\nYou feel a rush of conflicting emotions. Relief at seeing a friendly face. Anxiety about how much you've changed. Fear that he'll see through your carefully constructed facade.",
+        "choices": [
+            {
+                "text": "You're so happy to see him. You let your guard down.",
+                "target": "A Warm Reunion"
+            },
+            {
+                "text": "You're hesitant, guarded. You keep your walls up.",
+                "target": "A Cautious Hello"
+            }
+        ]
+    },
+    "A Warm Reunion": {
+        "image": "images/street_encounter.png",
+        "text": "You break into a smile, a genuine smile that feels foreign on your face. \"Adam! What are you doing here?\" You hug him, a wave of relief washing over you. For the first time in a long time, you don't feel so alone.\n\nHe suggests catching up at the Blue Elephant Cafe, your old haunt. You readily agree. As you walk together, you find yourself opening up, just a little. You tell him about the pressure at work, the burnout, the feeling of being stuck.\n\nHe listens patiently, his expression full of empathy. \"I'm glad you told me,\" he says. \"I've been worried about you.\"",
+        "choices": [
+            {
+                "text": "You go to the cafe.",
+                "target": "Blue Elephant Cafe - Open"
+            }
+        ]
+    },
+    "A Cautious Hello": {
+        "text": "You force a smile, a polite mask that hides the turmoil inside. \"Adam. It's been a while.\" You keep your distance, your arms crossed over your chest. You don't want him to see how much you're struggling.\n\nHe suggests catching up at the Blue Elephant Cafe. You hesitate, but eventually agree. It would be rude to say no.\n\nAs you walk together, he asks how you've been. \"Fine,\" you say. \"Work is fine. Everything is fine.\" The lies come easily. You've had a lot of practice.",
+        "choices": [
+            {
+                "text": "You go to the cafe.",
+                "target": "Blue Elephant Cafe - Guarded"
+            }
+        ]
+    },
+    "Blue Elephant Cafe - Open": {
+        "image": "images/cafe_scene.png",
+        "text": "The Blue Elephant Cafe is just as you remember it. The worn armchairs, the mismatched tables, the rich aroma of coffee and old books. Mr. Chen, the owner, greets you both with a warm smile.\n\nAdam asks about your work, and you find yourself being honest. You tell him about Mr. Harrison, about Simon, about the constant feeling of inadequacy. He listens without judgment.\n\n\"I'm sorry you're going through this,\" he says. \"But I'm glad you told me. You don't have to carry this alone.\"\n\nHis words bring tears to your eyes. You'd forgotten what it felt like to be truly seen.",
+        "choices": [
+            {
+                "text": "He tells you about his work.",
+                "target": "The VR Introduction"
+            }
+        ]
+    },
+    "Blue Elephant Cafe - Guarded": {
+        "image": "images/cafe_scene.png",
+        "text": "The Blue Elephant Cafe is just as you remember it. The worn armchairs, the mismatched tables, the rich aroma of coffee and old books. Mr. Chen, the owner, greets you both with a warm smile.\n\nAdam asks how you've been doing at work. You give him the usual, noncommittal answer. \"It's fine. Nothing special.\" You've become an expert at downplaying your struggles, at hiding the cracks in your facade.\n\nHe doesn't press. Instead, he changes the subject, telling you about his work at the VR company. You're grateful for the distraction.",
+        "choices": [
+            {
+                "text": "He tells you about his work.",
+                "target": "The VR Introduction"
+            }
+        ]
+    },
+    "The VR Introduction": {
+        "image": "images/vr_intro.png",
+        "text": "His eyes light up as he describes his latest project. \"It's this cool escape room game I'm working on. You start in this long corridor, like a hotel, and there are these doors. Each door leads to a different story, a different world. You can choose a character and live through their experience. It's pretty fun.\"\n\nHe shows you a gameplay video on his phone. The graphics are stunning, the worlds immersive and detailed. You watch as a player steps through a door and finds themselves in a magical academy, learning to wield supernatural powers.\n\nSomething stirs inside you. A spark of excitement you haven't felt in years. The idea of escaping into another reality, of being someone else, somewhere else... it's intoxicating.",
+        "choices": [
+            {
+                "text": "You have to try it.",
+                "target": "Borrow the headset"
+            }
+        ]
+    },
+    "Borrow the headset": {
+        "text": "\"Please, Adam. I just... I need this. I need something.\" Your voice cracks, and you hate how vulnerable you sound. But you can't help it. The thought of going back to your empty apartment, to your empty life, is unbearable.\n\nAdam looks at you for a long moment. He sees the desperation in your eyes, the plea you can't put into words. And he makes a decision.\n\n\"Okay,\" he says softly. \"I left the headset at my parents' place. I'll get it and meet you at your apartment.\"\n\nYou feel a rush of gratitude, of anticipation. For the first time in months, you have something to look forward to.",
+        "choices": [
+            {
+                "text": "You wait for him at your apartment.",
+                "target": "Setting Up the VR"
+            }
+        ]
+    },
+    "Setting Up the VR": {
+        "image": "images/vr_setup.png",
+        "text": "Adam arrives at your apartment with a sleek, futuristic headset in his hands. He helps you set it up, explaining the controls. \"It's pretty intuitive. You'll get the hang of it in no time.\"\n\nYou nod, barely listening. All you can think about is the world waiting for you on the other side of that headset.\n\nAdam watches you with a mixture of hope and concern. \"Have fun,\" he says. \"I'll check in on you tomorrow.\"",
+        "choices": [
+            {
+                "text": "You put on the headset.",
+                "target": "Day 1: A New Reality"
+            }
+        ]
+    },
+    "Day 1: A New Reality": {
+        "text": "You put on the headset and the world dissolves. You're standing in a long, elegant corridor lined with ornate doors. A disembodied voice welcomes you to the game.\n\n\"Choose a door. Choose a story. Choose a life.\"\n\nYour heart races with excitement. Four doors stretch before you, each one a portal to a different world, a different you.",
+        "choices": [
+            {
+                "text": "You choose the first door.",
+                "target": "The First Door: Magic Academy"
+            }
+        ]
+    },
+    "The First Door: Magic Academy": {
+        "image": "images/magic_academy.png",
+        "text": "The first door leads to a world of magic and wonder, a place where you can be anyone you want to be. You find yourself in a grand academy, surrounded by other students who are all learning to wield supernatural powers.\n\nYou choose your magic and your path, and you lose yourself in the wonder of it all.",
+        "choices": [
+            {
+                "text": "Fire Magic",
+                "target": "Fire Magic Path"
+            },
+            {
+                "text": "Illusion Magic",
+                "target": "Illusion Magic Path"
+            },
+            {
+                "text": "Telekinesis",
+                "target": "Telekinesis Path"
+            }
+        ]
+    },
+    "A Taste of Power": {
+        "text": "You revel in your newfound abilities. You cast spells, you move objects with your mind, you create illusions that fool even the most discerning eye. You are powerful, you are special, you are everything you're not in your real life.\n\nThe feeling is intoxicating. You defeat the villain, save the academy, and bask in the adoration of your peers. You are a hero. You are loved.\n\nWhen the story ends, you don't want to leave. You want to stay in this world forever.",
+        "choices": [
+            {
+                "text": "You take off the headset.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "A Hollow Victory": {
+        "text": "You complete the story, defeating the villain and saving the day. But the victory feels hollow. It's not real. It's just a game. The praise, the power, the sense of belonging\u2014it's all an illusion.\n\nYou take off the headset and the familiar weight of your own life comes crashing back down. The silence of your apartment is deafening. The loneliness is a physical ache.\n\nBut even as you feel the emptiness, you can't stop thinking about going back. Just one more story. Just one more escape.",
+        "choices": [
+            {
+                "text": "You check your phone.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Day 1 Night": {
+        "image": "images/day1_night.png",
+        "text": "It's late, but you're not tired. Your mind is buzzing with the events of the day, both real and virtual. Your phone buzzes. It's a text from Adam.\n\n\"How's the game? You've been playing for a while, right?\"\n\nYou stare at the message, your thumb hovering over the keyboard. Part of you wants to share your excitement. Part of you wants to be left alone.",
+        "choices": [
+            {
+                "text": "You answer him.",
+                "target": "A Brief Connection"
+            },
+            {
+                "text": "You ignore him.",
+                "target": "Silence"
+            }
+        ]
+    },
+    "A Brief Connection": {
+        "text": "You text him back, telling him about the magical academy, the feeling of being someone special. Your thumbs fly across the screen, your words filled with an excitement he hasn't seen in years.\n\nHe replies, \"That's great! I knew you'd like it. Just don't stay up too late, okay?\"\n\nYou smile and promise you'll be careful. But even as you say the words, you're already thinking about the next door.",
+        "choices": [
+            {
+                "text": "You go to bed, dreaming of magic.",
+                "target": "Day 2: The Next Morning"
+            }
+        ]
+    },
+    "Silence": {
+        "text": "You stare at the message, a knot forming in your stomach. You don't know how to explain what you're feeling. The excitement, the emptiness, the longing for more. It's easier to say nothing.\n\nYou put your phone on silent and turn back to the headset. The real world can wait.",
+        "choices": [
+            {
+                "text": "You put the headset back on.",
+                "target": "Day 2: The Next Morning"
+            }
+        ]
+    },
+    "Day 2: The Next Morning": {
+        "text": "You wake up feeling groggy, the lines between the real world and the virtual world already starting to blur. You're less focused at work, your mind constantly drifting back to the game. You can't wait to get home and choose the next door.\n\nThe day drags on endlessly. Every minute feels like an hour. Finally, mercifully, it's time to go home.",
+        "choices": [
+            {
+                "text": "You rush home from work.",
+                "target": "The Second Door: Musical World"
+            }
+        ]
+    },
+    "The Second Door: Musical World": {
+        "image": "images/musical_world.png",
+        "text": "The second door leads to a world of music and drama, a high school where everyone has a talent, a dream, a story. You can be the star of the show, the mysterious loner, or the dramatic lead.\n\nYou choose your character and your story, and you lose yourself in the music, the drama, the feeling of being part of something bigger than yourself.",
+        "choices": [
+            {
+                "text": "Lead Singer",
+                "target": "Lead Singer Path"
+            },
+            {
+                "text": "Supporting Actor",
+                "target": "Supporting Actor Path"
+            },
+            {
+                "text": "Stage Crew",
+                "target": "Stage Crew Path"
+            }
+        ]
+    },
+    "The Applause": {
+        "text": "You sing your heart out, you deliver your lines with passion, you become the star you always dreamed of being. The applause is a drug, and you're addicted. The roar of the crowd, the standing ovation, the feeling of being truly seen\u2014it's everything you've ever wanted.\n\nYou want more. You need more. The real world has never given you this. The real world has only given you silence and disappointment.",
+        "choices": [
+            {
+                "text": "The story ends. You want more.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "A Fleeting Friendship": {
+        "text": "You find a kindred spirit in the story, a fellow outcast who understands your loneliness. You form a bond, a connection that feels more real than anything in your actual life. You share secrets, you support each other, you become true friends.\n\nBut it's just a story. It ends. And you're alone again. The friendship was beautiful, but it was never real. And that makes it hurt even more.",
+        "choices": [
+            {
+                "text": "The story ends. You feel empty.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Day 2 Night": {
+        "image": "images/the_crash.png",
+        "text": "You take off the headset, the silence of your apartment deafening. The game is becoming more than just a game. It's a lifeline, an escape, an obsession. You know you should stop, but you can't. You need to go back.\n\nYour phone buzzes. It's your mom. \"Hi sweetie. Just calling to check in. How are you?\"",
+        "choices": [
+            {
+                "text": "You answer the phone.",
+                "target": "A Mother's Concern"
+            },
+            {
+                "text": "You ignore the call.",
+                "target": "Deeper into the Rabbit Hole"
+            }
+        ]
+    },
+    "A Mother's Concern": {
+        "text": "You answer the phone, your voice flat and distant. \"I'm fine, Mom.\" You go through the motions of the conversation, but your mind is elsewhere. You want to go back to the game.\n\nShe senses your distance. \"Are you sure you're okay, Lillian? You sound tired. Why don't you come visit us this weekend?\"\n\nYou brush off her concern and end the call as quickly as possible. You feel a twinge of guilt, but it's quickly drowned out by the pull of the VR world.",
+        "choices": [
+            {
+                "text": "You think about tomorrow.",
+                "target": "Day 3: The Point of No Return"
+            }
+        ]
+    },
+    "Deeper into the Rabbit Hole": {
+        "text": "You ignore the call, the sound of your mother's ringtone a jarring intrusion into your virtual world. You can't be bothered with the real world right now. The game is waiting.\n\nYou put the headset back on before the ringing stops. The corridor welcomes you back like an old friend.",
+        "choices": [
+            {
+                "text": "You lose yourself in the game.",
+                "target": "Day 3: The Point of No Return"
+            }
+        ]
+    },
+    "Day 3: The Point of No Return": {
+        "text": "The third door leads to a gritty, noir world of crime and betrayal. The city is dark and dangerous, full of secrets and lies. You can be a hard-boiled detective, a ruthless mob boss, or a femme fatale with a hidden agenda.\n\nThe choices here have real consequences. People live and die based on your decisions. It's thrilling and terrifying in equal measure.",
+        "choices": [
+            {
+                "text": "You choose the third door.",
+                "target": "The Third Door: Crime World"
+            }
+        ]
+    },
+    "The Third Door: Crime World": {
+        "image": "images/crime_world.png",
+        "text": "The third door leads to a gritty, noir world of crime and betrayal. The city is dark and dangerous, full of secrets and lies. You can be a hard-boiled detective, a ruthless mob boss, or a femme fatale with a hidden agenda.\n\nThe choices here have real consequences. People live and die based on your decisions. It's thrilling and terrifying in equal measure.",
+        "choices": [
+            {
+                "text": "Detective",
+                "target": "Detective Path"
+            },
+            {
+                "text": "Criminal",
+                "target": "Criminal Path"
+            },
+            {
+                "text": "Informant",
+                "target": "Informant Path"
+            }
+        ]
+    },
+    "A Moral Compass": {
+        "text": "You find a strange thrill in the moral ambiguity of the crime world. You make tough choices, you betray people, you do what it takes to survive. It's a world without rules, without expectations. It's liberating.\n\nYou rise to the top, feared and respected. You have power, real power. No one can hurt you here. No one can make you feel small.",
+        "choices": [
+            {
+                "text": "The story ends. You feel powerful.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "A Futile Effort": {
+        "text": "You try to do the right thing, to be a force for good in a corrupt world. But every choice you make has unintended consequences. You can't save everyone. You can't even save yourself.\n\nThe story ends in tragedy, and you're left with a sense of hopelessness. Even in a virtual world, you can't escape failure. Even in a game, you're not good enough.",
+        "choices": [
+            {
+                "text": "The story ends. You feel defeated.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Day 3 Night": {
+        "text": "You take off the headset, your body aching, your mind a chaotic jumble of different lives and different memories. You've been in the game for almost 24 hours straight. You've lost track of time, of reality.\n\nYour phone buzzes. It's Adam. He's been calling and texting all day, his messages growing increasingly worried.\n\n\"Lillian, please answer. I'm worried about you.\"",
+        "choices": [
+            {
+                "text": "You answer the phone.",
+                "target": "A Worried Friend"
+            },
+            {
+                "text": "You ignore him.",
+                "target": "The Final Descent"
+            }
+        ]
+    },
+    "A Worried Friend": {
+        "text": "You answer the phone, your voice a hoarse whisper. \"Hello?\"\n\n\"Lillian! Thank God!\" Adam's voice is filled with relief, then concern. \"Are you okay? You sound... different.\"\n\nYou try to explain, but the words won't come. You're not sure what's real anymore.\n\n\"Listen,\" he says, his voice firm but gentle. \"I need to pick up the headset tomorrow. I'm leaving on Sunday, and I have some work to do on it before I go. It's a work thing, you know?\"\n\nYou know he's making an excuse. He's worried about you. Part of you is grateful. Part of you is terrified.",
+        "choices": [
+            {
+                "text": "You agree to give it back.",
+                "target": "A Promise to Return the Headset"
+            }
+        ]
+    },
+    "The Final Descent": {
+        "text": "You throw the phone across the room, the sound of it hitting the wall a satisfying thud. You don't need him. You don't need anyone. You have the game. The game is all you need.\n\nYou put the headset back on, your hands trembling with anticipation. One more door. One more escape.",
+        "choices": [
+            {
+                "text": "You choose the fourth door.",
+                "target": "The Fourth Door: Romance World"
+            }
+        ]
+    },
+    "A Promise to Return the Headset": {
+        "text": "\"Okay,\" you whisper. \"I'll have it ready for you tomorrow.\"\n\nYou hang up the phone and look at the headset, a wave of sadness washing over you. One more night. One more story. That's all you have left.",
+        "choices": [
+            {
+                "text": "You choose the fourth door.",
+                "target": "The Fourth Door: Romance World"
+            }
+        ]
+    },
+    "The Fourth Door: Romance World": {
+        "image": "images/romance_world.png",
+        "text": "The fourth door leads to a world of romance and heartbreak, a story of a love so powerful it transcends time and space. The setting is beautiful, the characters are captivating, and you are at the center of it all.\n\nYou are loved. You are cherished. You are the center of someone's universe. It's everything you've ever wanted.",
+        "choices": [
+            {
+                "text": "The Childhood Friend",
+                "target": "Childhood Friend Path"
+            },
+            {
+                "text": "The Mysterious Stranger",
+                "target": "Mysterious Stranger Path"
+            },
+            {
+                "text": "The Rival Turned Lover",
+                "target": "Rival Turned Lover Path"
+            }
+        ]
+    },
+    "A Love You Never Had": {
+        "text": "You fall in love with a character in the game, a love that feels more real and more intense than anything you've ever experienced. You share secrets, you make promises, you build a life together.\n\nFor the first time in your life, you feel truly loved. Truly seen. Truly wanted. It's perfect. Too perfect.\n\nAnd then the story ends.",
+        "choices": [
+            {
+                "text": "The story ends.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "The Crash": {
+        "text": "The story ends, and you're ripped from your perfect world, your perfect love. You take off the headset, and the reality of your own life comes crashing down on you.\n\nThe silence of your apartment is a physical blow. The loneliness is a gaping wound. You are not loved. You are not cherished. You are alone.\n\nYou look at the headset, a desperate longing in your eyes. You have to go back. You have to feel that love again.",
+        "choices": [
+            {
+                "text": "You put the headset back on.",
+                "target": "The Trap"
+            }
+        ]
+    },
+    "The Trap": {
+        "text": "You put the headset back on, but something is wrong. The corridor is dark, the doors are gone. You're trapped in a black void, the only sound your own ragged breathing.\n\nA voice echoes in the darkness. Your own voice. \"You wanted to escape. Now you have.\"\n\nThe game is over. But you can't get out. You're trapped in your own mind, surrounded by the ghosts of all the lives you've lived, all the people you've pretended to be.",
+        "choices": [
+            {
+                "text": "You panic.",
+                "target": "The Mental Battle"
+            }
+        ]
+    },
+    "The Mental Battle": {
+        "image": "images/mental_battle.png",
+        "text": "You're trapped in a voidsea of darkness, your own thoughts a torrent of self-hatred and despair. You are nothing. You are no one. You deserve to be alone.\n\nBut then, a flicker of light. A memory. A choice.\n\nYou can feel yourself slipping away, losing the battle against the darkness. But somewhere, deep inside, a part of you is still fighting. A part of you still wants to live.",
+        "choices": [
+            {
+                "text": "You reach for your real memories.",
+                "target": "The Path to Survival"
+            },
+            {
+                "text": "You cling to your VR memories.",
+                "target": "The Path to Darkness"
+            },
+            {
+                "text": "You hear your phone ringing.",
+                "target": "The Path to Hope"
+            }
+        ]
+    },
+    "The Path to Survival": {
+        "text": "You reach for the real memories, the ones that hurt, the ones that matter. You remember your parents' faces, their love for you, even if they didn't always know how to show it. You remember Adam's kindness, his unwavering friendship, the way he never gave up on you.\n\nYou remember your own strength, your resilience, the fact that you've survived this long. You are not nothing. You are Lillian. And you are worth saving.",
+        "choices": [
+            {
+                "text": "You fight your way back.",
+                "target": "Survival Ending"
+            }
+        ]
+    },
+    "The Path to Darkness": {
+        "text": "You cling to the VR memories, the power, the applause, the love. Those memories are more real, more vibrant than anything in your own life. Why would you go back to a world that has only ever hurt you?\n\nYou let go of reality, sinking deeper into the darkness, into the beautiful lie. You choose to stay in the world of your own making, where you are special, where you are loved, where you are anyone but Lillian.",
+        "choices": [
+            {
+                "text": "You let go.",
+                "target": "Darkness Ending"
+            }
+        ]
+    },
+    "The Path to Hope": {
+        "text": "In the distance, you hear a faint buzzing. Your phone. It's Adam. He's still trying to reach you. He hasn't given up on you.\n\nWith a monumental effort, you fight your way through the darkness, your hand reaching for the sound. Every inch is a battle, every breath a victory. You grab the phone and answer, your voice a barely audible whisper.\n\n\"Adam...\"",
+        "choices": [
+            {
+                "text": "He hears you.",
+                "target": "Hope Ending"
+            }
+        ]
+    },
+    "Survival Ending": {
+        "image": "images/survival.png",
+        "title": "Survival",
+        "text": "You take off the headset, your body shaking, your face wet with tears. You're back in your apartment, surrounded by the mess of your own making. But you're alive. You're free.\n\nYou know the road ahead is long. You need help. You need to learn to love yourself, to find your own worth outside of achievements and expectations. But for the first time in a long time, you feel a glimmer of hope.\n\nYou pick up your phone and dial Adam's number. \"Hey,\" you say, your voice trembling. \"I think I need help.\"\n\nYou will survive. You will heal. You will find your way back to yourself.",
+        "choices": [
+            {
+                "text": "The End",
+                "target": "Credits"
+            }
+        ]
+    },
+    "Darkness Ending": {
+        "image": "images/darkness.png",
+        "title": "Darkness",
+        "text": "You are lost in the darkness, a prisoner of your own mind. The VR world has become your reality, a beautiful, tragic lie. You are a ghost in the machine, a story without an ending.\n\nSomewhere, in the real world, your body lies motionless on your apartment floor. The headset is still on, the screen dark. No one knows you're gone. No one knows you're trapped.\n\nYou chose escape. You found oblivion.",
+        "choices": [
+            {
+                "text": "The End",
+                "target": "Credits"
+            }
+        ]
+    },
+    "Hope Ending": {
+        "image": "images/hope.png",
+        "title": "Hope",
+        "text": "Adam hears your voice, a faint whisper on the other end of the line. He knows something is terribly wrong. He calls your parents, and they rush to your apartment. They find you on the floor, the headset still on, your body limp, your eyes vacant.\n\nThey take you to the hospital. You wake up surrounded by the people who love you. Adam. Your parents. They're here. They're not going anywhere.\n\n\"We're going to get through this together,\" Adam says, holding your hand. \"You're not alone. You never were.\"\n\nYou have a long road ahead of you. But you're not alone. You have hope. And sometimes, hope is enough.",
+        "choices": [
+            {
+                "text": "The End",
+                "target": "Credits"
+            }
+        ]
+    },
+    "Credits": {
+        "text": "<strong>Lillian's Journey</strong>\n\nA story about mental health, connection, and the courage to ask for help.\n\nIf you or someone you know is struggling with mental health issues, please reach out. You are not alone.",
+        "choices": [
+            {
+                "text": "Play Again?",
+                "target": "Start"
+            }
+        ]
+    },
+    "Fire Magic Path": {
+        "text": "You choose the path of fire, a raw and powerful force. You can feel the heat coursing through your veins, a dangerous and exhilarating sensation.",
+        "choices": [
+            {
+                "text": "Join the Elite Council",
+                "target": "Elite Council - Fire"
+            },
+            {
+                "text": "Help the Outcast Students",
+                "target": "Outcast Students - Fire"
+            }
+        ]
+    },
+    "Illusion Magic Path": {
+        "text": "You choose the path of illusion, the art of deception and misdirection. You can bend light and sound, creating worlds that exist only in the mind.",
+        "choices": [
+            {
+                "text": "Join the Elite Council",
+                "target": "Elite Council - Illusion"
+            },
+            {
+                "text": "Help the Outcast Students",
+                "target": "Outcast Students - Illusion"
+            }
+        ]
+    },
+    "Telekinesis Path": {
+        "text": "You choose the path of telekinesis, the power to move objects with your mind. The world becomes your puppet, and you are the master.",
+        "choices": [
+            {
+                "text": "Join the Elite Council",
+                "target": "Elite Council - Telekinesis"
+            },
+            {
+                "text": "Help the Outcast Students",
+                "target": "Outcast Students - Telekinesis"
+            }
+        ]
+    },
+    "Elite Council - Fire": {
+        "text": "You use your fire magic to dominate your rivals, earning a place on the prestigious Elite Council. You are feared and respected.",
+        "choices": [
+            {
+                "text": "The story ends. You feel powerful.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Outcast Students - Fire": {
+        "text": "You use your fire magic to protect the outcast students from bullies, becoming their champion. You are loved and admired.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of belonging.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Elite Council - Illusion": {
+        "text": "You use your illusion magic to trick and manipulate your way onto the Elite Council. You are clever and cunning.",
+        "choices": [
+            {
+                "text": "The story ends. You feel powerful.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Outcast Students - Illusion": {
+        "text": "You use your illusion magic to create a safe haven for the outcast students, a place where they can be themselves. You are a beacon of hope.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of belonging.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Elite Council - Telekinesis": {
+        "text": "You use your telekinesis to overpower your opponents, securing your position on the Elite Council. You are a force to be reckoned with.",
+        "choices": [
+            {
+                "text": "The story ends. You feel powerful.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Outcast Students - Telekinesis": {
+        "text": "You use your telekinesis to defend the outcast students, creating a shield against their tormentors. You are their protector.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of belonging.",
+                "target": "Day 1 Night"
+            }
+        ]
+    },
+    "Lead Singer Path": {
+        "text": "You choose the role of the lead singer, the star of the show. All eyes are on you, and the spotlight is your home.",
+        "choices": [
+            {
+                "text": "Confront your rival directly",
+                "target": "Confront Rival - Singer"
+            },
+            {
+                "text": "Sabotage their performance",
+                "target": "Sabotage Rival - Singer"
+            }
+        ]
+    },
+    "Supporting Actor Path": {
+        "text": "You choose the role of the supporting actor, the reliable friend who always has a shoulder to cry on. You are the heart of the show.",
+        "choices": [
+            {
+                "text": "Collaborate with your rival",
+                "target": "Collaborate Rival - Actor"
+            },
+            {
+                "text": "Try to upstage them",
+                "target": "Upstage Rival - Actor"
+            }
+        ]
+    },
+    "Stage Crew Path": {
+        "text": "You choose to work behind the scenes, as part of the stage crew. You are the unsung hero, the one who makes the magic happen.",
+        "choices": [
+            {
+                "text": "Ensure the show is a success",
+                "target": "Success - Crew"
+            },
+            {
+                "text": "Let your rival fail",
+                "target": "Failure - Crew"
+            }
+        ]
+    },
+    "Confront Rival - Singer": {
+        "text": "You confront your rival, and you both agree to a sing-off. You pour your heart into your performance and win the crowd over.",
+        "choices": [
+            {
+                "text": "The story ends. You feel triumphant.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Sabotage Rival - Singer": {
+        "text": "You sabotage your rival's performance, and they are humiliated. You get the solo, but the victory feels hollow.",
+        "choices": [
+            {
+                "text": "The story ends. You feel guilty.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Collaborate Rival - Actor": {
+        "text": "You collaborate with your rival, and your combined talents create a truly memorable performance. You both shine.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of camaraderie.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Upstage Rival - Actor": {
+        "text": "You try to upstage your rival, but it backfires. You both end up looking foolish, and the show is a disaster.",
+        "choices": [
+            {
+                "text": "The story ends. You feel embarrassed.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Success - Crew": {
+        "text": "You work tirelessly to ensure the show is a success. No one knows your name, but you know you made a difference.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a quiet satisfaction.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Failure - Crew": {
+        "text": "You let your rival fail, and the show is a mess. You get a sense of schadenfreude, but it doesn't make you feel any better.",
+        "choices": [
+            {
+                "text": "The story ends. You feel empty.",
+                "target": "Day 2 Night"
+            }
+        ]
+    },
+    "Detective Path": {
+        "text": "You choose the path of the detective, a seeker of truth in a city of lies. You are determined to bring justice to the corrupt.",
+        "choices": [
+            {
+                "text": "Save the innocent, let the guilty escape",
+                "target": "Save Innocent - Detective"
+            },
+            {
+                "text": "Sacrifice one to save many",
+                "target": "Sacrifice - Detective"
+            }
+        ]
+    },
+    "Criminal Path": {
+        "text": "You choose the path of the criminal, a master of the underworld. You take what you want, and you answer to no one.",
+        "choices": [
+            {
+                "text": "Betray your boss and take over",
+                "target": "Betray Boss - Criminal"
+            },
+            {
+                "text": "Stay loyal and rise through the ranks",
+                "target": "Stay Loyal - Criminal"
+            }
+        ]
+    },
+    "Informant Path": {
+        "text": "You choose the path of the informant, playing both sides to survive. You are a chameleon, a master of disguise.",
+        "choices": [
+            {
+                "text": "Help the detective catch the criminal",
+                "target": "Help Detective - Informant"
+            },
+            {
+                "text": "Help the criminal evade the detective",
+                "target": "Help Criminal - Informant"
+            }
+        ]
+    },
+    "Save Innocent - Detective": {
+        "text": "You save the innocent, but the guilty escape to wreak more havoc. You did the right thing, but at what cost?",
+        "choices": [
+            {
+                "text": "The story ends. You feel conflicted.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Sacrifice - Detective": {
+        "text": "You sacrifice one innocent person to save many. The city is safer, but you have blood on your hands.",
+        "choices": [
+            {
+                "text": "The story ends. You feel haunted.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Betray Boss - Criminal": {
+        "text": "You betray your boss and take over the criminal empire. You are powerful, but you are also a target.",
+        "choices": [
+            {
+                "text": "The story ends. You feel paranoid.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Stay Loyal - Criminal": {
+        "text": "You stay loyal to your boss and rise through the ranks. You are respected, but you are also a pawn in someone else's game.",
+        "choices": [
+            {
+                "text": "The story ends. You feel trapped.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Help Detective - Informant": {
+        "text": "You help the detective catch the criminal, and you are rewarded with a new identity. You are free, but you are also alone.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of relief.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Help Criminal - Informant": {
+        "text": "You help the criminal evade the detective, and you are rewarded with a share of the profits. You are rich, but you are also a fugitive.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of dread.",
+                "target": "Day 3 Night"
+            }
+        ]
+    },
+    "Childhood Friend Path": {
+        "text": "You choose the childhood friend, a love that is familiar and comfortable. You know each other inside and out, and your connection is deep and true.",
+        "choices": [
+            {
+                "text": "Confess your feelings boldly",
+                "target": "Confess - Friend"
+            },
+            {
+                "text": "Wait for them to confess first",
+                "target": "Wait - Friend"
+            }
+        ]
+    },
+    "Mysterious Stranger Path": {
+        "text": "You choose the mysterious stranger, a love that is exciting and unpredictable. You know nothing about them, but you are drawn to their enigmatic charm.",
+        "choices": [
+            {
+                "text": "Uncover their secrets",
+                "target": "Uncover Secrets - Stranger"
+            },
+            {
+                "text": "Embrace the mystery",
+                "target": "Embrace Mystery - Stranger"
+            }
+        ]
+    },
+    "Rival Turned Lover Path": {
+        "text": "You choose the rival turned lover, a love that is born from conflict and passion. You have always been at odds, but there is an undeniable chemistry between you.",
+        "choices": [
+            {
+                "text": "Declare a truce and work together",
+                "target": "Truce - Rival"
+            },
+            {
+                "text": "Continue the rivalry, but with a romantic twist",
+                "target": "Rivalry - Rival"
+            }
+        ]
+    },
+    "Confess - Friend": {
+        "text": "You confess your feelings, and they reciprocate. Your friendship blossoms into a beautiful romance.",
+        "choices": [
+            {
+                "text": "The story ends. You feel happy.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "Wait - Friend": {
+        "text": "You wait for them to confess, but they never do. You remain friends, but you always wonder what could have been.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of regret.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "Uncover Secrets - Stranger": {
+        "text": "You uncover their secrets, and you discover they are not who they seem. You are heartbroken, but you are also free.",
+        "choices": [
+            {
+                "text": "The story ends. You feel betrayed.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "Embrace Mystery - Stranger": {
+        "text": "You embrace the mystery, and you fall in love with the person they are, not the person you thought they were. It is a love without expectations.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of wonder.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "Truce - Rival": {
+        "text": "You declare a truce, and you discover that you have more in common than you thought. Your rivalry turns into a passionate romance.",
+        "choices": [
+            {
+                "text": "The story ends. You feel a sense of excitement.",
+                "target": "The Crash"
+            }
+        ]
+    },
+    "Rivalry - Rival": {
+        "text": "You continue the rivalry, but it becomes a playful game of one-upmanship. Your love is a constant battle of wits, and you wouldn't have it any other way.",
+        "choices": [
+            {
+                "text": "The story ends. You feel alive.",
+                "target": "The Crash"
+            }
+        ]
+    }
+};
+        
+        let currentPassage = "Start";
+        const bgMusic = document.getElementById("bg-music");
+        const muteBtn = document.getElementById("mute-btn");
+        let isMuted = false;
+        let musicStarted = false;
+
+        function startMusic() {
+            if (!musicStarted) {
+                musicStarted = true;
+                bgMusic.volume = 0.5;
+            }
+            if (bgMusic.paused) {
+                bgMusic.play().catch(e => console.log("Playback failed:", e));
+            }
+        }
+
+        muteBtn.onclick = () => {
+            isMuted = !isMuted;
+            bgMusic.muted = isMuted;
+            muteBtn.textContent = isMuted ? "🔇" : "🔊";
+            startMusic(); // Ensure music starts if it hasn't already
+        };
+        
+        const backgroundImg = document.getElementById("background-image");
+
+        function renderPassage(passageName) {
+            const passage = story[passageName];
+            if (!passage) {
+                console.error("Passage not found:", passageName);
+                return;
+            }
+            
+            currentPassage = passageName;
+
+            // Update title if custom title is provided
+            const titleElement = document.getElementById("title");
+            if (passage.title) {
+                titleElement.textContent = passage.title;
+            } else {
+                titleElement.textContent = "Borrowed Lives";
+            }
+
+            // Update background image
+            if (passage.image) {
+                backgroundImg.src = passage.image;
+                backgroundImg.style.opacity = "0.35";
+            } else {
+                backgroundImg.style.opacity = "0";
+            }
+            
+            const passageTextContainer = document.getElementById("passage-text");
+            passageTextContainer.innerHTML = "";
+
+            const textDiv = document.createElement("div");
+            textDiv.innerHTML = passage.text;
+            passageTextContainer.appendChild(textDiv);
+            
+            const choicesContainer = document.getElementById("choices");
+            choicesContainer.innerHTML = "";
+            
+            if (passage.choices) {
+                passage.choices.forEach(choice => {
+                    const btn = document.createElement("button");
+                    btn.className = "choice-btn";
+                    btn.textContent = choice.text;
+                    
+                    if (passageName.includes("Ending") || choice.text === "The End") {
+                        btn.classList.add("ending");
+                    }
+                    
+                    btn.onclick = () => {
+                        startMusic();
+                        goToPassage(choice.target);
+                    };
+                    choicesContainer.appendChild(btn);
+                });
+            }
+            
+            window.scrollTo(0, 0);
+        }
+        
+        function goToPassage(passageName) {
+            renderPassage(passageName);
+        }
+        
+        // Start the game
+        renderPassage("Start");
+    </script>
+</body>
+</html>
